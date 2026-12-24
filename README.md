@@ -2,43 +2,44 @@
 
 ## Deployment (CI/CD)
 
-Pushing to `main` automatically builds and deploys the app via GitHub Actions. The workflow:
-1. Checks out the code on the self-hosted runner
-2. Installs dependencies with pnpm
-3. Builds the app
-4. Restarts the pm2 process
+Pushing to `main` builds and deploys the app through GitHub Actions on the
+self-hosted runner on Red Hen. The workflow:
 
-Monitor deployments in the **Actions** tab on GitHub, or on the server:
+1. checks out the code;
+2. installs dependencies with pnpm and runs the tests;
+3. builds the app;
+4. runs `/usr/local/sbin/lope-multimoco-web-deploy`, which copies the build to
+   a new release in `/opt/lope/services/multimoco-web/releases/`, restarts the
+   `multimoco-web` service and checks `/api/health`. If the check fails, it
+   switches back to the previous release and the job fails.
+
+Monitor deployments in the **Actions** tab on GitHub, or with `gh run watch`.
+
+## Running service
+
+The app runs as the `multimoco-web` systemd service on Red Hen, as the
+`lope-multimoco-web` account, on port 4000 behind Red Hen's nginx. It is
+the lab service `service.multimoco-web`; its runbook is in
+`lopentu/server-utils` under `services/multimoco-web/`.
+
 ```bash
-gh run watch        # stream current run in terminal
-pm2 logs multimoco  # tail app logs after deploy
+systemctl status multimoco-web
+journalctl -u multimoco-web -f
+sudo systemctl restart multimoco-web
+curl -fsS http://127.0.0.1:4000/api/health
 ```
 
-Environment variables (`MONGODB_URI`, `MONGO_DB`, `GC_API_KEY`) are managed as repository secrets in GitHub (**Settings → Secrets and variables → Actions**).
+| Piece | Location |
+| --- | --- |
+| Releases | `/opt/lope/services/multimoco-web/releases/`, `current` points to the live one |
+| Node.js | `/opt/lope/services/multimoco-web/node` (18.20.4) |
+| Runtime settings | `/etc/lope/secrets/multimoco-web/env` (root only) |
+| Runtime cache | `/srv/lope/services/multimoco-web/next-cache` |
 
-## Process Management (pm2)
-
-This service is managed by [pm2](https://pm2.keymetrics.io/). The process runs from the GitHub Actions runner workspace. Common commands:
-
-```bash
-pm2 ls                  # list all managed processes and their status
-pm2 info multimoco      # show process details including working directory
-pm2 stop multimoco      # stop the service
-pm2 restart multimoco   # restart the service
-pm2 reload multimoco    # zero-downtime reload
-pm2 logs multimoco      # tail logs
-pm2 save                # persist process list across reboots
-pm2 startup             # generate startup script for the system
-```
-
-To set up pm2 for the first time on the runner workspace:
-```bash
-cd /opt/github-runners/runner-01/_work/multimoco-web/multimoco-web
-pm2 start "npm run start" --name multimoco
-pm2 save
-```
-
-> Runner workspace: `/opt/github-runners/runner-01/_work/multimoco-web/multimoco-web`
+The running app reads `MONGODB_URI`, `MONGO_DB` and `GC_API_KEY` from
+`/etc/lope/secrets/multimoco-web/env`. The repository secrets in GitHub
+(**Settings → Secrets and variables → Actions**) are used only for the tests
+and the build. When a value changes, update both.
 
 ## Prerequisites
 

@@ -41,5 +41,7 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: pnpm run build
 
-      - name: Restart app
-        run: pm2 restart multimoco
+      - name: Deploy release
+        # Copies the build to /opt/lope/services/multimoco-web, restarts the
+        # multimoco-web systemd service and rolls back if /api/health fails.
+        run: sudo -n /usr/local/sbin/lope-multimoco-web-deploy "${{ github.workspace }}"
