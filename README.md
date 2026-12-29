@@ -36,7 +36,7 @@ curl -fsS http://127.0.0.1:4000/api/health
 | Runtime settings | `/etc/lope/secrets/multimoco-web/env` (root only) |
 | Runtime cache | `/srv/lope/services/multimoco-web/next-cache` |
 
-The running app reads `MONGODB_URI`, `MONGO_DB` and `GC_API_KEY` from
+The running app reads `MONGODB_URI` and `MONGO_DB` from
 `/etc/lope/secrets/multimoco-web/env`. The repository secrets in GitHub
 (**Settings → Secrets and variables → Actions**) are used only for the tests
 and the build. When a value changes, update both.
@@ -51,7 +51,6 @@ Copy `.env.local.example` to `.env.local` and fill in values for local developme
 ```
 MONGODB_URI=...
 MONGO_DB=...
-GC_API_KEY=...
 ```
 
 The codebase is bootstrapped with `create-next-app`.
