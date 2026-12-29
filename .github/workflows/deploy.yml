@@ -27,7 +27,6 @@ jobs:
         run: |
           echo "MONGODB_URI=${{ secrets.MONGODB_URI }}" > ${{ github.workspace }}/.env.local
           echo "MONGO_DB=${{ secrets.MONGO_DB }}" >> ${{ github.workspace }}/.env.local
-          echo "GC_API_KEY=${{ secrets.GC_API_KEY }}" >> ${{ github.workspace }}/.env.local
 
       - name: Install dependencies
         working-directory: ${{ github.workspace }}
